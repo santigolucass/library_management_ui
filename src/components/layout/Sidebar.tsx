@@ -1,17 +1,34 @@
 import { BookOpen, Home, Library, LogOut } from 'lucide-react'
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
+import { logout as logoutApi } from '../../features/auth/authApi'
 import { useAuth } from '../../features/auth/AuthContext'
 import { cn } from '../../lib/utils'
 
 export function Sidebar() {
-    const { user, logout } = useAuth()
+    const { user, token, logout: clearLocalSession } = useAuth()
+    const [isSigningOut, setIsSigningOut] = useState(false)
 
     const links = [
         { to: '/dashboard', icon: Home, label: 'Overview' },
         { to: '/books', icon: BookOpen, label: 'Books' },
         { to: '/borrowings', icon: Library, label: 'Borrowings' },
     ]
+
+    async function handleSignOut() {
+        setIsSigningOut(true)
+        try {
+            if (token) {
+                await logoutApi(token)
+            }
+        } catch {
+            // Local sign-out still runs when remote revocation fails.
+        } finally {
+            clearLocalSession()
+            setIsSigningOut(false)
+        }
+    }
 
     return (
         <aside className="fixed left-0 top-0 h-screen w-64 border-r border-slate-200 bg-white">
@@ -55,11 +72,12 @@ export function Sidebar() {
                         </div>
                     </div>
                     <button
-                        onClick={logout}
+                        onClick={handleSignOut}
+                        disabled={isSigningOut}
                         className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
                     >
                         <LogOut size={18} />
-                        Sign out
+                        {isSigningOut ? 'Signing out...' : 'Sign out'}
                     </button>
                 </div>
             </div>

@@ -45,11 +45,22 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   })
 
   const text = await response.text()
-  const payload = text ? (JSON.parse(text) as unknown) : null
+  let payload: unknown = null
+  if (text) {
+    try {
+      payload = JSON.parse(text) as unknown
+    } catch {
+      payload = null
+    }
+  }
 
   if (!response.ok) {
     const normalized = normalizeApiError(payload, response.status)
     throw new ApiHttpError(normalized.message, normalized.status, normalized.fieldErrors)
+  }
+
+  if (payload === null) {
+    return null as T
   }
 
   return payload as T
