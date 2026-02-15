@@ -62,14 +62,73 @@ jobs:
 
   cypress:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      BACKEND_IMAGE: ghcr.io/santigolucass/library-management:main-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: library_management_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d library_management_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
 
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull backend image
+        run: docker pull "$BACKEND_IMAGE"
+
+      - name: Start backend API
+        run: |
+          docker run -d --rm --name backend-api --network host \
+            -e RAILS_ENV=test \
+            -e SECRET_KEY_BASE=ci_dummy_secret_key_base \
+            -e DB_HOST=127.0.0.1 \
+            -e DB_PORT=5432 \
+            -e DB_USERNAME=postgres \
+            -e DB_PASSWORD=postgres \
+            -e DB_NAME_TEST=library_management_test \
+            "$BACKEND_IMAGE" \
+            ./bin/rails server
+
+      - name: Wait for backend health
+        run: |
+          for _ in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:3000/up >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs backend-api
+          exit 1
+
       - name: Cypress end-to-end tests
         uses: cypress-io/github-action@v6
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:3000/api/v1
         with:
           install-command: npm ci
           build: npm run build
           start: npm run dev -- --host 127.0.0.1 --port 4173 --strictPort
           wait-on: "http://127.0.0.1:4173"
+
+      - name: Backend logs on failure
+        if: failure()
+        run: docker logs backend-api
