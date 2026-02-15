@@ -1,4 +1,4 @@
-import { API_BASE_PATTERN, booksFixture, librarianUser } from '../support/testData'
+import { API_BASE_PATTERN, booksFixture } from '../support/testData'
 
 describe('Books page - librarian', () => {
   beforeEach(() => {
@@ -13,7 +13,7 @@ describe('Books page - librarian', () => {
       body: { data: booksFixture },
     }).as('listBooks')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.get('.animate-pulse', { timeout: 10000 }).should('have.length.at.least', 1)
 
     cy.wait('@listBooks')
@@ -33,7 +33,7 @@ describe('Books page - librarian', () => {
       body: { data: [booksFixture[0]] },
     }).as('searchBooks')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
 
     cy.get('input[placeholder="Search books..."]').type('hobbit ')
@@ -70,7 +70,7 @@ describe('Books page - librarian', () => {
       })
     }).as('createBook')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
 
     cy.contains('button', 'Add Book').click()
@@ -95,7 +95,7 @@ describe('Books page - librarian', () => {
       body: { data: booksFixture },
     }).as('listBooks')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
 
     cy.contains('tr', 'The Hobbit').find('button').first().click()
@@ -135,7 +135,7 @@ describe('Books page - librarian', () => {
       })
     }).as('updateBook')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
 
     cy.contains('tr', 'The Hobbit').find('button').first().click()
@@ -169,7 +169,7 @@ describe('Books page - librarian', () => {
       })
     }).as('deleteBook')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
     cy.contains('td', 'The Hobbit').should('be.visible')
     cy.on('window:confirm', () => true)
@@ -188,7 +188,7 @@ describe('Books page - librarian', () => {
       body: { error: 'Unable to load books' },
     }).as('listBooks')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
     cy.contains('Unable to load books').should('be.visible')
   })
@@ -204,7 +204,7 @@ describe('Books page - librarian', () => {
       body: { errors: { author: ['is required'] } },
     }).as('updateBook')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
 
     cy.contains('tr', 'The Hobbit').find('button').first().click()
@@ -221,7 +221,7 @@ describe('Books page - librarian', () => {
       body: { error: 'Unauthorized' },
     }).as('listBooks')
 
-    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/books', 'librarian')
     cy.wait('@listBooks')
     cy.location('pathname').should('eq', '/login')
     cy.readAuthSession().should('eq', null)

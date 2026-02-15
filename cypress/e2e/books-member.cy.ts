@@ -12,7 +12,7 @@ describe('Books page - member', () => {
       body: { data: booksFixture },
     }).as('listBooks')
 
-    cy.visitWithSession({ path: '/books', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/books', 'member')
     cy.wait('@listBooks')
 
     cy.contains('button', 'Add Book').should('not.exist')
@@ -47,7 +47,7 @@ describe('Books page - member', () => {
       })
     }).as('borrowBook')
 
-    cy.visitWithSession({ path: '/books', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/books', 'member')
     cy.wait('@listBooks')
 
     cy.contains('tr', 'The Hobbit').within(() => {
@@ -69,7 +69,7 @@ describe('Books page - member', () => {
       body: { error: 'Book unavailable' },
     }).as('borrowBook')
 
-    cy.visitWithSession({ path: '/books', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/books', 'member')
     cy.wait('@listBooks')
 
     cy.contains('tr', 'The Hobbit').within(() => {
@@ -86,7 +86,7 @@ describe('Books page - member', () => {
       body: { data: [] },
     }).as('listBooks')
 
-    cy.visitWithSession({ path: '/books', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/books', 'member')
     cy.wait('@listBooks')
     cy.contains('No books found.').should('be.visible')
   })
@@ -97,7 +97,7 @@ describe('Books page - member', () => {
       body: { error: 'Unauthorized' },
     }).as('listBooks')
 
-    cy.visitWithSession({ path: '/books', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/books', 'member')
     cy.wait('@listBooks')
     cy.location('pathname').should('eq', '/login')
     cy.readAuthSession().should('eq', null)

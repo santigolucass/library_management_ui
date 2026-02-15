@@ -1,28 +1,20 @@
-import { API_BASE_PATTERN, borrowingsFixture, memberDashboardFixture, memberUser } from '../support/testData'
+import { API_BASE_PATTERN } from '../support/testData'
 
 describe('App shell and routing', () => {
   beforeEach(() => {
+    cy.visit('/login', {
+      onBeforeLoad(window) {
+        window.localStorage.clear()
+      },
+    })
     cy.clearCookies()
-    cy.clearLocalStorage()
   })
 
   it('redirects index route to dashboard and allows navigation between tabs', () => {
-    cy.intercept('GET', `${API_BASE_PATTERN}/borrowings`, {
-      statusCode: 200,
-      body: { data: borrowingsFixture },
-    }).as('listBorrowings')
-
-    cy.intercept('GET', `${API_BASE_PATTERN}/dashboard/member`, {
-      statusCode: 200,
-      body: memberDashboardFixture,
-    }).as('memberDashboard')
-
-    cy.visitWithSession({ path: '/', user: memberUser, token: 'jwt-member' })
-    cy.wait('@memberDashboard')
+    cy.visitAsRole('/', 'member')
     cy.location('pathname').should('eq', '/dashboard')
 
     cy.contains('a', 'Borrowings').click()
-    cy.wait('@listBorrowings')
     cy.location('pathname').should('eq', '/borrowings')
     cy.contains('h1', 'Borrowings').should('be.visible')
 
@@ -32,40 +24,30 @@ describe('App shell and routing', () => {
   })
 
   it('redirects unknown routes to dashboard for authenticated users', () => {
-    cy.intercept('GET', `${API_BASE_PATTERN}/dashboard/member`, {
-      statusCode: 200,
-      body: memberDashboardFixture,
-    }).as('memberDashboard')
-
-    cy.visitWithSession({ path: '/not-a-real-page', user: memberUser, token: 'jwt-member' })
-    cy.wait('@memberDashboard')
+    cy.visitAsRole('/not-a-real-page', 'member')
     cy.location('pathname').should('eq', '/dashboard')
   })
 
   it('logs out successfully and clears local session', () => {
-    cy.intercept('GET', `${API_BASE_PATTERN}/dashboard/member`, {
-      statusCode: 200,
-      body: memberDashboardFixture,
-    }).as('memberDashboard')
+    cy.intercept('DELETE', `${API_BASE_PATTERN}/auth/logout`).as('logout')
 
-    cy.visitWithSession({ path: '/dashboard', user: memberUser, token: 'jwt-member' })
-    cy.wait('@memberDashboard')
-
+    cy.visitAsRole('/dashboard', 'member')
     cy.contains('button', 'Sign out').click()
+
+    cy.wait('@logout').its('response.statusCode').should('eq', 204)
     cy.location('pathname').should('eq', '/login')
     cy.readAuthSession().should('eq', null)
   })
 
-  it('clears local session even without a logout API request', () => {
-    cy.intercept('GET', `${API_BASE_PATTERN}/dashboard/member`, {
-      statusCode: 200,
-      body: memberDashboardFixture,
-    }).as('memberDashboard')
+  it('clears local session even when logout API request fails', () => {
+    cy.intercept('DELETE', `${API_BASE_PATTERN}/auth/logout`, {
+      forceNetworkError: true,
+    }).as('logout')
 
-    cy.visitWithSession({ path: '/dashboard', user: memberUser, token: 'jwt-member' })
-    cy.wait('@memberDashboard')
-
+    cy.visitAsRole('/dashboard', 'member')
     cy.contains('button', 'Sign out').click()
+
+    cy.wait('@logout')
     cy.location('pathname').should('eq', '/login')
     cy.readAuthSession().should('eq', null)
   })

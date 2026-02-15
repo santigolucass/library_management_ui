@@ -1,4 +1,4 @@
-import { API_BASE_PATTERN, borrowingsFixture, librarianUser, memberUser } from '../support/testData'
+import { API_BASE_PATTERN, borrowingsFixture } from '../support/testData'
 
 describe('Borrowings page', () => {
   beforeEach(() => {
@@ -12,7 +12,7 @@ describe('Borrowings page', () => {
       body: { data: borrowingsFixture },
     }).as('listBorrowings')
 
-    cy.visitWithSession({ path: '/borrowings', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/borrowings', 'member')
     cy.wait('@listBorrowings')
 
     cy.contains('View your borrowing history and due dates.').should('be.visible')
@@ -27,7 +27,7 @@ describe('Borrowings page', () => {
       body: { data: [] },
     }).as('listBorrowings')
 
-    cy.visitWithSession({ path: '/borrowings', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/borrowings', 'member')
     cy.wait('@listBorrowings')
     cy.contains('No borrowing records found.').should('be.visible')
   })
@@ -39,7 +39,7 @@ describe('Borrowings page', () => {
       body: { data: borrowingsFixture },
     }).as('listBorrowings')
 
-    cy.visitWithSession({ path: '/borrowings', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/borrowings', 'member')
     cy.get('.animate-pulse').should('have.length.at.least', 1)
     cy.wait('@listBorrowings')
   })
@@ -62,7 +62,7 @@ describe('Borrowings page', () => {
       })
     }).as('returnBorrowing')
 
-    cy.visitWithSession({ path: '/borrowings', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/borrowings', 'librarian')
     cy.wait('@listBorrowings')
 
     cy.contains('Track and manage book loans and returns.').should('be.visible')
@@ -84,7 +84,7 @@ describe('Borrowings page', () => {
       body: { error: 'Unable to load borrowings' },
     }).as('listBorrowings')
 
-    cy.visitWithSession({ path: '/borrowings', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/borrowings', 'librarian')
     cy.wait('@listBorrowings')
     cy.contains('Unable to load borrowings').should('be.visible')
   })
@@ -100,7 +100,7 @@ describe('Borrowings page', () => {
       body: { errors: { borrowing: ['already returned'] } },
     }).as('returnBorrowing')
 
-    cy.visitWithSession({ path: '/borrowings', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/borrowings', 'librarian')
     cy.wait('@listBorrowings')
 
     cy.contains('tr', '#101').within(() => {
@@ -117,7 +117,7 @@ describe('Borrowings page', () => {
       body: { error: 'Unauthorized' },
     }).as('listBorrowings')
 
-    cy.visitWithSession({ path: '/borrowings', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/borrowings', 'member')
     cy.wait('@listBorrowings')
     cy.location('pathname').should('eq', '/login')
     cy.readAuthSession().should('eq', null)
@@ -134,7 +134,7 @@ describe('Borrowings page', () => {
       body: { error: 'Unauthorized' },
     }).as('returnBorrowing')
 
-    cy.visitWithSession({ path: '/borrowings', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/borrowings', 'librarian')
     cy.wait('@listBorrowings')
 
     cy.contains('tr', '#101').within(() => {

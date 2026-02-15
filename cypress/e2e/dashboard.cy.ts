@@ -1,9 +1,7 @@
 import {
   API_BASE_PATTERN,
   librarianDashboardFixture,
-  librarianUser,
   memberDashboardFixture,
-  memberUser,
 } from '../support/testData'
 
 describe('Dashboard page', () => {
@@ -18,7 +16,7 @@ describe('Dashboard page', () => {
       body: librarianDashboardFixture,
     }).as('librarianDashboard')
 
-    cy.visitWithSession({ path: '/dashboard', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/dashboard', 'librarian')
     cy.wait('@librarianDashboard')
 
     cy.contains('span', 'Total Books').closest('div').parent().contains('40').should('be.visible')
@@ -38,7 +36,7 @@ describe('Dashboard page', () => {
       },
     }).as('librarianDashboard')
 
-    cy.visitWithSession({ path: '/dashboard', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/dashboard', 'librarian')
     cy.wait('@librarianDashboard')
     cy.contains('No overdue members found.').should('be.visible')
   })
@@ -49,7 +47,7 @@ describe('Dashboard page', () => {
       body: memberDashboardFixture,
     }).as('memberDashboard')
 
-    cy.visitWithSession({ path: '/dashboard', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/dashboard', 'member')
     cy.wait('@memberDashboard')
 
     cy.contains('span', 'Active Borrowings').closest('div').parent().contains('1').should('be.visible')
@@ -62,7 +60,7 @@ describe('Dashboard page', () => {
       body: { error: 'Forbidden' },
     }).as('memberDashboard')
 
-    cy.visitWithSession({ path: '/dashboard', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/dashboard', 'member')
     cy.wait('@memberDashboard')
     cy.contains('Forbidden').should('be.visible')
     cy.location('pathname').should('eq', '/dashboard')
@@ -74,7 +72,7 @@ describe('Dashboard page', () => {
       body: { error: 'Unauthorized' },
     }).as('memberDashboard')
 
-    cy.visitWithSession({ path: '/dashboard', user: memberUser, token: 'jwt-member' })
+    cy.visitAsRole('/dashboard', 'member')
     cy.wait('@memberDashboard')
     cy.location('pathname').should('eq', '/login')
     cy.readAuthSession().should('eq', null)
@@ -86,7 +84,7 @@ describe('Dashboard page', () => {
       body: { error: 'Unauthorized' },
     }).as('librarianDashboard')
 
-    cy.visitWithSession({ path: '/dashboard', user: librarianUser, token: 'jwt-librarian' })
+    cy.visitAsRole('/dashboard', 'librarian')
     cy.wait('@librarianDashboard')
     cy.location('pathname').should('eq', '/login')
     cy.readAuthSession().should('eq', null)
