@@ -193,6 +193,28 @@ describe('Books page - librarian', () => {
     cy.contains('Unable to load books').should('be.visible')
   })
 
+  it('shows validation error message when update request returns 422', () => {
+    cy.intercept('GET', `${API_BASE_PATTERN}/books*`, {
+      statusCode: 200,
+      body: { data: booksFixture },
+    }).as('listBooks')
+
+    cy.intercept('PATCH', `${API_BASE_PATTERN}/books/1`, {
+      statusCode: 422,
+      body: { errors: { author: ['is required'] } },
+    }).as('updateBook')
+
+    cy.visitWithSession({ path: '/books', user: librarianUser, token: 'jwt-librarian' })
+    cy.wait('@listBooks')
+
+    cy.contains('tr', 'The Hobbit').find('button').first().click()
+    cy.get('input#title').clear().type('The Hobbit (Invalid Update)')
+    cy.contains('button', 'Save Changes').click()
+
+    cy.wait('@updateBook')
+    cy.contains('author is required').should('exist')
+  })
+
   it('logs out and redirects to login on unauthorized list response', () => {
     cy.intercept('GET', `${API_BASE_PATTERN}/books*`, {
       statusCode: 401,
