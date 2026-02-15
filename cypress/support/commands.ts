@@ -1,6 +1,6 @@
 const AUTH_STORAGE_KEY = 'library_management.auth'
 const DEFAULT_PASSWORD = '123123123'
-const API_BASE_URL = 'http://backend:3000/api/v1'
+const DEFAULT_API_BASE_URL = 'http://127.0.0.1:3000/api/v1'
 const LIBRARIAN_EMAIL = 'librarian@demo.local'
 
 export interface TestUser {
@@ -63,33 +63,48 @@ function buildMemberEmail(): string {
   return `cypress.member.${Date.now()}.${Math.floor(Math.random() * 10_000)}@demo.local`
 }
 
+function normalizeApiBaseUrl(value: unknown): string {
+  if (typeof value !== 'string') {
+    return DEFAULT_API_BASE_URL
+  }
+
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : DEFAULT_API_BASE_URL
+}
+
 Cypress.Commands.add('getSessionForRole', (role: AuthRole) => {
-  if (role === 'librarian') {
+  return cy.env(['apiBaseUrl']).then((env) => {
+    const configuredApiBaseUrl =
+      env && typeof env === 'object' ? (env as { apiBaseUrl?: unknown }).apiBaseUrl : undefined
+    const apiBaseUrl = normalizeApiBaseUrl(configuredApiBaseUrl)
+
+    if (role === 'librarian') {
+      return cy
+        .request<AuthSession>({
+          method: 'POST',
+          url: `${apiBaseUrl}/auth/login`,
+          body: {
+            email: LIBRARIAN_EMAIL,
+            password: DEFAULT_PASSWORD,
+          },
+        })
+        .then((response) => response.body)
+    }
+
+    const email = buildMemberEmail()
+
     return cy
       .request<AuthSession>({
         method: 'POST',
-        url: `${API_BASE_URL}/auth/login`,
+        url: `${apiBaseUrl}/auth/register`,
         body: {
-          email: LIBRARIAN_EMAIL,
+          email,
           password: DEFAULT_PASSWORD,
+          role: 'member',
         },
       })
       .then((response) => response.body)
-  }
-
-  const email = buildMemberEmail()
-
-  return cy
-    .request<AuthSession>({
-      method: 'POST',
-      url: `${API_BASE_URL}/auth/register`,
-      body: {
-        email,
-        password: DEFAULT_PASSWORD,
-        role: 'member',
-      },
-    })
-    .then((response) => response.body)
+  })
 })
 
 Cypress.Commands.add('visitAsRole', (path: string, role: AuthRole) => {
